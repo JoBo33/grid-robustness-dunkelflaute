@@ -12,11 +12,11 @@ p_il = np.zeros(n) #Initialisierung der installierten Erzteugungskapazität
 p_il[WS] = net["gen"][1, 8] #p_i^installiert != 0 für Offshore-Windpark, sonst 0
 SK = np.array([30, 31, 32, 33, 34, 35, 36, 37, 38]) #steuerbare Kraftwerke sind die Knoten 31-39 (Index 30-38)
 p_load = net["bus"][:, 2] # p_i^Last
-gen_nodes = net["gen"][:, 0].astype(int) - 1 # Knoten der Generatoren
 p_max = np.zeros(n) # Initialisierung der maximalen Erzeugungskapazizät
-p_max[gen_nodes] = net["gen"][1:, 8] # p_i^max != 0 für steuerbare Kraftwerke, sonst 0
+p_max[SK] = net["gen"][1:, 8] # p_i^max != 0 für steuerbare Kraftwerke, sonst 0
 p_g = np.zeros(n) # Initialisierung der Erzeugungskapazizät
-p_g[gen_nodes] = net["gen"][1:, 1] # p_g != 0 für steuerbare Kraftwerke, sonst 0
+p_g[WS] = net["gen"][0, 1] # p_g != 0 für Offshore-Windpark, sonst 0
+p_g[SK] = net["gen"][1:, 1] # p_g != 0 für steuerbare Kraftwerke, sonst 0
 p_ref = np.minimum(p_g, p_max) # Referenzwerte für die Lastflussberechnung
 
 b = 1 / net["branch"][:, 3] # Suszeptanz der Leitungen und Transformatoren
@@ -33,3 +33,4 @@ print("Lasten:", p_load.shape[0])
 print("Gesamte Bruttolast:", sum(p_load))
 print("Gesamte installierte Leistung:", sum(p_max))
 print("Transformatoren:", ist_trafo.sum())
+print(E[ist_trafo][:, [0, 1, 8]])
