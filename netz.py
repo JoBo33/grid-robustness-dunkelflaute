@@ -1,0 +1,35 @@
+from pypower.case39 import case39
+import numpy as np
+
+net = case39() #Testnetz laden
+V = net["bus"] #Knoten
+gen = net["gen"] #Kraftwerke
+E = net["branch"] #Leitungen und Transformatoren
+n = V.shape[0] #Anzahl der Knoten
+
+WS = np.array([29]) #Modellannahme: Offshore-Windpark bei Knoten 30 (Index 29)
+p_il = np.zeros(n) #Initialisierung der installierten Erzteugungskapazität
+p_il[WS] = net["gen"][1, 8] #p_i^installiert != 0 für Offshore-Windpark, sonst 0
+SK = np.array([30, 31, 32, 33, 34, 35, 36, 37, 38]) #steuerbare Kraftwerke sind die Knoten 31-39 (Index 30-38)
+p_load = net["bus"][:, 2] # p_i^Last
+gen_nodes = net["gen"][:, 0].astype(int) - 1 # Knoten der Generatoren
+p_max = np.zeros(n) # Initialisierung der maximalen Erzeugungskapazizät
+p_max[gen_nodes] = net["gen"][1:, 8] # p_i^max != 0 für steuerbare Kraftwerke, sonst 0
+p_g = np.zeros(n) # Initialisierung der Erzeugungskapazizät
+p_g[gen_nodes] = net["gen"][1:, 1] # p_g != 0 für steuerbare Kraftwerke, sonst 0
+p_ref = np.minimum(p_g, p_max) # Referenzwerte für die Lastflussberechnung
+
+b = 1 / net["branch"][:, 3] # Suszeptanz der Leitungen und Transformatoren
+f_max = net["branch"][:, 5] # Maximale Leitungslast
+ist_trafo = net["branch"][:, 8] != 0 # Transformatoren identifizieren
+E_netz = np.array([i for i in range(E.shape[0]) if E[i, 1] not in SK[1:]]) # Leitungen, die nicht zu steuerbaren Kraftwerken führen
+E_gt = np.array([i for i in range(E.shape[0]) if E[i, 1] in SK[1:]]) # Generatortransformatoren im Netz
+xi = 0.83 # siehe Abschnitt 3.5
+
+print("Knoten:", V.shape[0])
+print("Generatoren:", gen.shape[0])
+print("Zweige:", E.shape[0])
+print("Lasten:", p_load.shape[0])
+print("Gesamte Bruttolast:", sum(p_load))
+print("Gesamte installierte Leistung:", sum(p_max))
+print("Transformatoren:", ist_trafo.sum())
