@@ -123,7 +123,8 @@ def bereche_erzeugungsleistung(alpha, beta, gamma, p_il, p_ref, p_max, p_erzeugu
         if gamma <= np.sum(p_ref):
             p[i] = beta[i] * gamma
         else:
-            p[i] = p_ref[i] + (p_max[i] - p_ref[i])*min(1, (gamma - np.sum(p_ref))/(np.sum(p_max) - np.sum(p_ref)))
+            reserve = np.sum(p_max) - np.sum(p_ref)
+            p[i] = p_ref[i] + (p_max[i] - p_ref[i])*min(1, 1 if reserve <= 0 else (gamma - np.sum(p_ref))/reserve)
     return p
 
 def berechne_bilanz(gamma, p_max):

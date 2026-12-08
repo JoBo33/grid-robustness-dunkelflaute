@@ -1,6 +1,6 @@
 import numpy as np
 
-def delta_a (E_ohne_e, n, lambda_ref):
+def berechne_delta_a (E_ohne_e, n, lambda_ref):
     """
     Berechnet die Veränderung der algebraischen Konnektivität zwischen Ausfall und Referenzzustand.
 
@@ -16,7 +16,7 @@ def delta_a (E_ohne_e, n, lambda_ref):
     float
         Die Veränderung der algebraischen Konnektivität (delta_a).
     """
-    L_ohne_e = bestimme_Laplace_Matrix(E_ohne_e, n)
+    L_ohne_e = bestimme_laplace_matrix(E_ohne_e, n)
     eigenwerte_ohne_e, _ = np.linalg.eig(L_ohne_e)
     lambda_2_von_E_ohne_e = np.sort(eigenwerte_ohne_e)[1]
     if lambda_2_von_E_ohne_e < 1e-10:
@@ -25,7 +25,7 @@ def delta_a (E_ohne_e, n, lambda_ref):
     return delta_a
 
 
-def _berechne_ref_lambda_2(E, n):
+def berechne_ref_lambda_2(E, n):
     """
     Berechnet den Referenzwert der algebraischen Konnektivität (lambda_2) für das Netzwerk.
 
@@ -39,12 +39,12 @@ def _berechne_ref_lambda_2(E, n):
     float
         Der Referenzwert der algebraischen Konnektivität (lambda_2).
     """
-    L = bestimme_Laplace_Matrix(E, n)
+    L = bestimme_laplace_matrix(E, n)
     eigenwerte, _ = np.linalg.eig(L)
     lambda_2_von_E = np.sort(eigenwerte)[1]
     return lambda_2_von_E
 
-def bestimme_Laplace_Matrix(E, n):
+def bestimme_laplace_matrix(E, n):
     """
     Bestimmt die Laplace-Matrix eines Netzwerks.
 
@@ -54,14 +54,13 @@ def bestimme_Laplace_Matrix(E, n):
     n : int
         Anzahl der Knoten im Netzwerk.
 
-    Rückgabe:
-    np.ndarray
+    Rückgabe: np.ndarray
         Die Laplace-Matrix des Netzwerks.
     """
     A = np.zeros((n, n))
     for i in range(E.shape[0]):
-        A[E[i, 0], E[i, 1]] = 1
-        A[E[i, 1], E[i, 0]] = 1
+        A[E[i, 0].astype(int)-1, E[i, 1].astype(int)-1] = 1
+        A[E[i, 1].astype(int)-1, E[i, 0].astype(int)-1] = 1
     L = np.diag(np.sum(A, axis=1)) - A
     return L
 
@@ -79,7 +78,7 @@ def berechne_ueberlastung(f, f_max):
     float
         Die Überlastung der Leitungen im Netzwerk.
     """
-    U = sum(np.maximum(0, (np.abs(f)-f_max)))
+    U = np.sum(np.maximum(0, (np.abs(f)-f_max)/f_max))
     return U
 
 def berechne_nicht_gedeckte_last(Bilanzen_der_Komponenten):
