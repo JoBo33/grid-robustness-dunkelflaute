@@ -23,7 +23,7 @@ for i in range(netz.E.shape[0]):
     delta_a_werte.append({"Ausfall": f"Kante {netz.E[i,0].astype(int)+1} - {netz.E[i,1].astype(int)+1}", "Delta_a": round(float(delta_a), 4)})
 
 df_da = pd.DataFrame(delta_a_werte)
-df_da.to_csv("Ergebnisse/Ergebnisse_delta_a.csv", sep=';')
+df_da.to_csv("Ergebnisse/Ergebnisse_delta_a.csv", index=False, sep=';')
 
 
 ergebnisse = []
@@ -88,4 +88,4 @@ for alpha in  alpha_werte:
         ergebnisse.append({"alpha": alpha, "Ausfall": ausgefallende_kante, "menge": "GT" if i in netz.E_gt else "Netz", "U": round(float(U), 4), "L_nd": round(float(L_nd), 4)})
 
 df_ul = pd.DataFrame(ergebnisse)
-df_ul.to_csv("Ergebnisse/Ergebnisse_U_und_L_nd.csv", sep=';')
+df_ul.to_csv("Ergebnisse/Ergebnisse_U_und_L_nd.csv", index=False, sep=';')
