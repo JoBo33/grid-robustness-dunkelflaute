@@ -15,7 +15,7 @@ import leistungsausgleich as la
 import netz 
 
 delta_a_werte = []
-delta_a_werte.append({"Ausfall": "None", "Delta_a": 0}) # ohne Ausfall
+delta_a_werte.append({"Ausfall": "kein", "Delta_a": 0}) # ohne Ausfall
 ref_lambda_2 = kennzahlen.berechne_ref_lambda_2(netz.E, netz.n) 
 for i in range(netz.E.shape[0]):
     E_ausfall = np.delete(netz.E, i, axis=0)  
@@ -31,10 +31,11 @@ schrittweite = 0.01
 alpha_werte = np.arange(0, 0.51, schrittweite)
 for alpha in  alpha_werte:
     #Berechnung Grundfall
-    f, bilanz = lastfluss.berechne_dc_lastfluss_komplett(netz.p_last, netz.xi, alpha, netz.p_il, netz.p_max, netz.p_ref, netz.WS, netz.SK, netz.b, netz.E, netz.SLACK_STANDARD)
+    f, bilanz, gamma = lastfluss.berechne_dc_lastfluss_komplett(netz.p_last, netz.xi, alpha, netz.p_il, netz.p_max, netz.p_ref, netz.WS, netz.SK, netz.b, netz.E, netz.SLACK_STANDARD)
     U = kennzahlen.berechne_ueberlastung(f,netz.f_max)
     L_nd = kennzahlen.berechne_nicht_gedeckte_last([bilanz])
-    ergebnisse.append({"alpha": alpha, "Ausfall": "None", "menge": "Gesamt", "U": round(float(U), 4), "L_nd": round(float(L_nd), 4)})
+    ergebnisse.append({"alpha": alpha, "Ausfall": "kein", "menge": "Gesamt", "U": round(float(U), 4), 
+                       "L_nd": round(float(L_nd), 4), "gamma": round(float(gamma)), "Reserve": round(float(-bilanz))})
     #Berechnung mit Ausfall
     for i, e in enumerate(netz.E):
         E_ohne_e = np.delete(netz.E, i, axis=0)
@@ -45,6 +46,7 @@ for alpha in  alpha_werte:
         komponenten = [np.where(label==k)[0] for k in range(anzahl)]
         U_c = []
         bilanzen_c = []
+        gamma_netz= 0
         for k in komponenten:
             # Netz anpassen
             maske = np.zeros(netz.n, dtype=bool)
@@ -79,13 +81,15 @@ for alpha in  alpha_werte:
 
 
             # Berechnungen
-            f_c, bilanz_c = lastfluss.berechne_dc_lastfluss_komplett(p_last_c, netz.xi, alpha, p_il_c, p_max_c, p_ref_c, WS_c, SK_c, b_c, E_c, slack_c, maske)
+            f_c, bilanz_c, gamma = lastfluss.berechne_dc_lastfluss_komplett(p_last_c, netz.xi, alpha, p_il_c, p_max_c, p_ref_c, WS_c, SK_c, b_c, E_c, slack_c, maske)
             U_c.append(kennzahlen.berechne_ueberlastung(f_c, f_max_c))
             bilanzen_c.append(bilanz_c)
+            gamma_netz += gamma
         U = sum(U_c)
         L_nd = kennzahlen.berechne_nicht_gedeckte_last(bilanzen_c)
         ausgefallende_kante = f"Kante {netz.E[i,0].astype(int)} - {netz.E[i,1].astype(int)}"
-        ergebnisse.append({"alpha": alpha, "Ausfall": ausgefallende_kante, "menge": "GT" if i in netz.E_gt else "Netz", "U": round(float(U), 4), "L_nd": round(float(L_nd), 4)})
+        ergebnisse.append({"alpha": alpha, "Ausfall": ausgefallende_kante, "menge": "GT" if i in netz.E_gt else "Netz", "U": round(float(U), 4), 
+                           "L_nd": round(float(L_nd), 4), "gamma": round(float(gamma_netz)), "Reserve": round(float(-bilanz))})
 
 df_ul = pd.DataFrame(ergebnisse)
 df_ul.to_csv("Ergebnisse/Ergebnisse_U_und_L_nd.csv", index=False, sep=';')

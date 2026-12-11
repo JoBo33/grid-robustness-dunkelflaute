@@ -55,4 +55,4 @@ def berechne_dc_lastfluss_komplett(p_last, xi, alpha, p_il, p_max, p_ref, WS, SK
              p = p[maske]
 
         f = dc_lastfluss(p, b, E, slack)
-        return f, bilanz
+        return f, bilanz, gamma

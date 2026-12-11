@@ -9,7 +9,7 @@ n = V.shape[0] #Anzahl der Knoten
 
 WS = np.array([29]) #Modellannahme: Offshore-Windpark bei Knoten 30 (Index 29)
 p_il = np.zeros(n) #Initialisierung der installierten Erzteugungskapazität
-p_il[WS] = net["gen"][1, 8] #p_i^installiert != 0 für Offshore-Windpark, sonst 0
+p_il[WS] = net["gen"][0, 8] #p_i^installiert != 0 für Offshore-Windpark, sonst 0
 SK = np.array([30, 31, 32, 33, 34, 35, 36, 37, 38]) #steuerbare Kraftwerke sind die Knoten 31-39 (Index 30-38)
 p_last = net["bus"][:, 2] # p_i^Last
 p_max = np.zeros(n) # Initialisierung der maximalen Erzeugungskapazizät
