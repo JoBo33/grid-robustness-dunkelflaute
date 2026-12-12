@@ -38,7 +38,48 @@ def dc_lastfluss(p, b, E, slack):
 
 def berechne_dc_lastfluss_komplett(p_last, xi, alpha, p_il, p_max, p_ref, WS, SK, b, E, slack, maske=None):
         """
-        TODO Funktionsdefinition
+        Berechnet den DC-Lastfluss nach dem Leistungsausgeleich.
+
+        Bestimmt zunächst die Netto-Last und die Erzeugungsleistung der Kraftwerke. 
+        Anschließend wird die Bilanz berechnet und bei Bedarf die Last reduziert. 
+        Aus den daraus resultierenden Einspeisungen und Lasten werden die Flüsse im Netwerk bestimmt.
+
+        Parameter:
+        p_last : np.ndarray
+            Vektor der Lasten an den Knoten
+        xi : float
+            Faktor zur Berücksichtigung der installierten Erzeugungskapazität in den Verteilnetzen.
+        alpha : float
+            Faktor zur Berücksichtigung der Dunkelflaute.
+        p_il : np.nddarray
+            Vektor der installierten Erzeugungskapazitäten erneuerbarer Energien. 
+        p_max : np.ndarray
+            Vektor der maximalen Erzeugungsleistung der steuerbaren Kraftwerke.
+        p_ref : np.ndarray
+            Vektor der Referenzerzeugungsleistung der steuerbaren Kraftwerke.
+        WS : np.ndarray
+            Indizes der Knoten mit Wind- und Solarparks.
+        SK : np.ndarray
+            Indizes der Knoten mit steuerbaren Kraftwerken.
+        b : np.ndarray
+            Vektor der Suszeptanzen der Kanten. 
+        E : np:ndarray
+            Matrix der Kanten des Netzwerks.
+        slack : int
+            Index des Slack-Knotens.
+        makse : np.ndarray, optional
+            Boolsche Maske zur Auswahl der Knoten einer Netzkomponente. 
+            Wird sie angegeben, werden die Knotenwerte vor der Lastflussberechnung 
+            auf diese Komponente eigneschränkt.
+
+        Rückgabe:
+        f : np.ndarray
+            Vektor der Flüsse in den Kanten. 
+        bilanz : float
+            Bilanz aus der benötigten Leistung und maximaler Erzeugungsleistung. 
+            (Ein positiver Wert entspricht einer nicht gedeckten Leistung.) 
+        gamma : float
+            fehlende Leistung vor dem Leistungsausgleich. 
         """
         p_last_netto = la.berechne_netto_last(p_last, xi, alpha)
         p_erz_vor_ausgleich = la.berechne_erzeugung_vor_ausgleich(alpha, p_il)

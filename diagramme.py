@@ -10,6 +10,17 @@ ABB_PFAD = Path(__file__).resolve().parent / "Ergebnisse"/"Abbildungen"
 ABB_PFAD.mkdir(parents=True, exist_ok=True)
 
 def zeichne_ausfallanzahl_bei_U(df):
+    """
+    Zeichnet die Anzahl und den relativen Anteil der Ausfälle 
+    mit Überlastung für Netz- und Generatortransformatorausfälle.
+
+    Parameter:
+    df : pandas.DataFrame
+        Ergebnistabelle mit mindestens den Spalten "alpha", "menge" und "U".
+
+    Rückgabe: void
+        Speichert die Abbildung der Ausfallanzahlen.
+    """
     anzahl = df[df.U > 0].groupby(["alpha","menge"]).size().unstack(fill_value=0)
     anzahl = anzahl.reindex(sorted(df["alpha"].unique()), fill_value=0)
     anzahl_leitungen = df[df.alpha == 0.0].groupby("menge").size()
@@ -29,6 +40,16 @@ def zeichne_ausfallanzahl_bei_U(df):
 
 
 def zeichne_schlimmsten_ausfall(df):
+    """
+    Zeichnet für jeden Dunkelflautenfaktor die höchste Überlastung eine Netzausfalls.
+
+    Parameter:
+    df : panda-DataFrame
+        Ergebnistabelle mit mindestens den Spalten "alpha", "menge" und "U".
+
+    Rückgabe: void
+        Speichert die Abbildung der schlimmsten Netzausfälle.
+    """
     df_s = df[df["menge"] == "Netz"]
     idx = df_s.groupby("alpha")["U"].idxmax()
     schlimmste = df_s.loc[idx].sort_values("alpha")
@@ -41,6 +62,17 @@ def zeichne_schlimmsten_ausfall(df):
     fig.savefig(ABB_PFAD / "abb_schlimmste_ausfälle.pdf")
 
 def zeichne_ueberlastung(df):
+    """
+    Zeichnet mittlere und maximale Überlastungen für den Grundfall, 
+    Netzausfälle und Generatortransformatorausfälle.
+
+    Parameter:
+    df : pandas.DataFrame
+        Ergebnistabelle mit mindestens den Spalten "Ausfall", "alpha", "menge" und "U".
+
+    Rückgabe: void
+        Speichert die Abbildung der Überlastung. 
+    """
     ohne_ausfall = df[df["Ausfall"] == "kein"]
     netzausfall = df[df["menge"] == "Netz"]
     gtausfall = df[df["menge"] == "GT"]
@@ -67,6 +99,24 @@ def zeichne_ueberlastung(df):
     fig.savefig(ABB_PFAD / "abb_ueberlastung.pdf")
 
 def zeichne_vergleich_topologisch_kritisch_mit_uberlastung(df_a, df_u, alpha):
+    """
+    Vergleicht die Änderung der algebraischen Konnektivität 
+    mit der Überlastung bei Netzausfällen für einen Dunkelflautenfaktor.
+
+    Punkte mit hoher Überlastung oder großer Änderung 
+    der algebraischen Konnektivität werden zustätzlich beschriftet.
+
+    Parameter:
+    df_a : pandas.DataFrame
+        Tabelle der Ausfälle mit mindestens den Spalten "Ausfall" und "Delta_a".
+    df_u : pandas.DataFrame
+        Ergebnistabelle mit mindestens den Spalten "alpha", "menge", "Ausfall" und "U".
+    alpha : float
+        Dunkelflautenfaktor, für den die Ausfälle verglichen werden. 
+
+    Rückgabe: void
+        Speichert die Vergleichsabbildung. 
+    """
     d = df_u[df_u["alpha"] == alpha]
     d = d.merge(df_a[["Ausfall", "Delta_a"]], on="Ausfall")
     d = d[d["menge"] == "Netz"]
@@ -81,6 +131,19 @@ def zeichne_vergleich_topologisch_kritisch_mit_uberlastung(df_a, df_u, alpha):
     fig.savefig(ABB_PFAD / "abb_ueberlastung_algebraische_konnektivität.pdf")
 
 def zeichne_nicht_gedeckte_last(df_L, df_a):
+    """
+    Zeichnet die mittlere und maximale nicht gedeckte Last für Ausfälle, 
+    die das Netzwerk zerfallen lassen sowie für die übrigen Ausfälle.
+
+    Parameter:
+    df_L : pandas.DataFrame
+        Ergebnistabelle mit mindestens den Spalten "Ausfall", "alpha" und "L_nd".
+    df_a : pandas.DataFrame
+        Tabelle der Ausfälle mindestens mit den Spalten "Ausfall" und "Delta_a".
+
+    Rückgabe: void
+        Speichert die Abbildung der nicht gedeckten Last.
+    """
     zerfall_kanten = df_a.loc[df_a["Delta_a"].astype(int) == 1, "Ausfall"]
 
     ausfaelle = df_L[df_L["Ausfall"] != "kein"]
@@ -100,6 +163,26 @@ def zeichne_nicht_gedeckte_last(df_L, df_a):
     fig.savefig(ABB_PFAD / "abb_nicht_gedeckte_last.pdf")
 
 def zeichne_netzplan(E,n,WS,SK,p_last,E_gt):
+    """
+    Zeichnet den Netzplan mit den Knotentypen sowie Generatortransformatoren und hervorgehobenen Brückenkanten.
+
+    Parameter: 
+    E : np.ndarray
+        Matrix der Kanten des Netwerkes.
+    n : int
+        Anzahl der Knoten im Netzwerk.
+    WS : np.ndarray
+        Indizes der Knoten mit Wind- und Solarparks.
+    SK : np.ndarray
+        Indizes der Knoten mit steuerbaren Kraftwerken. 
+    p_last : np.ndarray
+        Vektor der Lasten an den Knoten.
+    E_gt : np ndarray
+        Indizes der Generatortransformatoren in E. 
+
+    Rückgabe: void
+        Speichert die Abbildung des Netzplans. 
+    """
 
     G = nx.Graph()
     G.add_nodes_from(range(1, n + 1))
@@ -139,15 +222,28 @@ def zeichne_netzplan(E,n,WS,SK,p_last,E_gt):
     fig.savefig(ABB_PFAD / "abb_netzplan.pdf")
 
 def print_calculations(df_u_l,df_a):
+    """
+    Gibt ausgewählte Kennzahlen zu Überlastungen, Ausfällen, algebraischer Konnektivität und nicht gedeckter Last aus.
+
+    Parameter:
+    df_u_l : panda.DataFrame
+        Ergebnistabelle mit mindestens den Spalten "alpha", "Ausfall", "menge", "U" und "L_nd".
+    df_a : pandas.DataFrame
+        Tabelle der Ausfälle mit mindestens den Spalten "Ausfall" und "Delta_a".
+
+    Rückgabe: void
+        Gibt die Kennzahlen in der Konsole aus. 
+    """
+    alphas = [0,0.06,0.2,0.45]
     print("Überlastung")
     ref = df_u_l[df_u_l["Ausfall"] == "kein"].set_index("alpha")
-    print(ref.loc[[0,0.06,0.2,0.45], ["U", "L_nd", "gamma", "Reserve"]])
+    print(ref.loc[alphas, ["gamma", "Reserve"]])
     print()
 
     ueber_netz = df_u_l[df_u_l["menge"] == "Netz"].groupby("alpha")["U"].agg(["mean","max"])
     ueber_gt = df_u_l[df_u_l["menge"] == "GT"].groupby("alpha")["U"].agg(["mean","max"])
-    print("rel. Überlastung durch Netzausfall:\n",ueber_netz.loc[[0,0.06,0.2,0.45]])  
-    print("rel. Überlastung durch GT-ausfall:\n",ueber_gt.loc[[0,0.06,0.2,0.45]])
+    print("rel. Überlastung durch Netzausfall:\n",ueber_netz.loc[alphas])  
+    print("rel. Überlastung durch GT-ausfall:\n",ueber_gt.loc[alphas])
     ueber_netz_count = df_u_l[(df_u_l["menge"] == "Netz") & (df_u_l["U"] > 0)].groupby("alpha").size()
     ueber_gt_count = df_u_l[(df_u_l["menge"] == "GT") & (df_u_l["U"] > 0)].groupby("alpha").size()
     print("Anzahl überlastung Netz",ueber_netz_count)
@@ -161,9 +257,22 @@ def print_calculations(df_u_l,df_a):
     print(bruecken.shape)
     print("3 kritischste Kanten: \n", df_a[df_a["Delta_a"] < 1]["Delta_a"].nlargest(3))
     print("3 irrelevantesten Kanten: \n", df_a["Delta_a"].nsmallest(3))
+
+    print("\n nicht gedeckte Last\n")
+    gt = df_u_l[df_u_l["menge"] == "GT"]
+    gt_ausfaelle = (gt[gt["L_nd"] > 0].groupby("alpha").size().reindex(alphas, fill_value=0))
+    gt_max= (gt.groupby("alpha")["L_nd"].max().reindex(alphas, fill_value=0))
+    print("Ausfälle GT mit L_nd > 0: \n", gt_ausfaelle)
+    print("Max Werte von L_nd bei GT: \n", gt_max)
+
     
 
 def main():
+    """
+    Lädt die Ergebnisdateien und gibt ausgewählte Kennzahlen aus.
+
+    Rückgabe: void
+    """
     plt.rcParams.update({
         "lines.linewidth": 4.0,
         "font.size": 20

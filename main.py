@@ -1,11 +1,3 @@
-
-# TODO 
-# 
-# immer eine kante ausfallen lassen und delta_a berechnen (da nicht abhängig von alpha)
-# bei jedem Ausfall alpha von 0 bis 0.5 in 0.01 schritten durchlaufen lassen und die überlastung und nicht gedeckte Last berechnen
-# Pro alpha wird auch der Referenzwert der der Überlastung und der nicht gedeckten Last berechnet
-# E_netz und E_gt getrennt auswerten
-
 import pandas as pd
 import numpy as np
 from scipy.sparse.csgraph import connected_components
