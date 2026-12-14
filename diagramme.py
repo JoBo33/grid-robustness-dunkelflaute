@@ -25,16 +25,17 @@ def zeichne_ausfallanzahl_bei_U(df):
     anzahl = anzahl.reindex(sorted(df["alpha"].unique()), fill_value=0)
     anzahl_leitungen = df[df.alpha == 0.0].groupby("menge").size()
     fig, ax = plt.subplots(1,2,figsize=(15,7))
-    ax[0].plot(anzahl.index, anzahl["Netz"], label="Ausfälle im Netz")
     ax[0].plot(anzahl.index, anzahl["GT"], label="Ausfälle Generatortransformatoren", linestyle = "--")
+    ax[0].plot(anzahl.index, anzahl["Netz"], label="Ausfälle im Netz")
     ax[0].set_xlabel("Dunkelflautenfaktor α")
     ax[0].set_ylabel("Ausfälle mit Überlastung")
-    ax[0].legend(frameon=False)
-    ax[1].plot(anzahl.index, anzahl["Netz"]/anzahl_leitungen.get("Netz"), label="relative Ausfälle im Netz")
-    ax[1].plot(anzahl.index, anzahl["GT"]/anzahl_leitungen.get("GT"), label="relative Ausfälle Generatortransformatoren", linestyle = "--")
+    ax[0].legend(frameon=False, loc="upper right", fontsize=15)
+    ax[1].plot(anzahl.index, anzahl["GT"]/anzahl_leitungen.get("GT"), label="rel. Ausfälle Generatortransformatoren", linestyle = "--")
+    ax[1].plot(anzahl.index, anzahl["Netz"]/anzahl_leitungen.get("Netz"), label="rel. Ausfälle im Netz")
     ax[1].set_xlabel("Dunkelflautenfaktor α")
     ax[1].set_ylabel("relative Ausfälle mit Überlastung")
-    ax[1].legend(frameon=False)
+    ax[1].legend(frameon=False, loc="upper right", fontsize=15)
+
     fig.tight_layout()
     fig.savefig(ABB_PFAD / "abb_anzahl_kritischer_ausfälle.pdf")
 
@@ -80,20 +81,20 @@ def zeichne_ueberlastung(df):
     netzausfall_werte = netzausfall.groupby("alpha")["U"].agg(["mean", "max"])
     gtausfall_werte = gtausfall.groupby("alpha")["U"].agg(["mean", "max"])
     
-    fig, ax = plt.subplots(2,1,figsize=(15,15))
+    fig, ax = plt.subplots(2,1,figsize=(12,15))
     ax[0].plot(ohne_ausfall_werte.index, ohne_ausfall_werte["mean"], label="ohne Ausfall, Druchschnitt/Maximum")
     #ax.plot(ohne_ausfall_werte.index, ohne_ausfall_werte["max"], label="ohne Ausfall, Maximum") # dasselbe wie mean (=0 überall)
     ax[0].plot(netzausfall_werte.index, netzausfall_werte["mean"], label="Leitungsausfall, Druchschnitt",linestyle="--")
     ax[0].plot(netzausfall_werte.index, netzausfall_werte["max"], label="Leitungsausfall, Maximum", linestyle=":")
     ax[0].set_xlabel("Dunkelflautenfaktor α")
-    ax[0].set_ylabel("relative Überlastung der Kanten [in %]")
+    ax[0].set_ylabel("U(e)")
     ax[0].legend(frameon=False)
     
     ax[1].plot(ohne_ausfall_werte.index, ohne_ausfall_werte["mean"], label="ohne Ausfall, Druchschnitt/Maximum")
     ax[1].plot(gtausfall_werte.index, gtausfall_werte["mean"], label="Generatortransformatorausfall, Druchschnitt", linestyle="--")
     ax[1].plot(gtausfall_werte.index, gtausfall_werte["max"], label="Generatortransformatorausfall, Maximum", linestyle=":")
     ax[1].set_xlabel("Dunkelflautenfaktor α")
-    ax[1].set_ylabel("relative Überlastung der Kanten [in %]")
+    ax[1].set_ylabel("U(e)")
     ax[1].legend(frameon=False)
     fig.tight_layout()
     fig.savefig(ABB_PFAD / "abb_ueberlastung.pdf")
@@ -120,13 +121,15 @@ def zeichne_vergleich_topologisch_kritisch_mit_uberlastung(df_a, df_u, alpha):
     d = df_u[df_u["alpha"] == alpha]
     d = d.merge(df_a[["Ausfall", "Delta_a"]], on="Ausfall")
     d = d[d["menge"] == "Netz"]
-    fig, ax = plt.subplots(figsize=(15,7))
-    ax.scatter(d["Delta_a"], d["U"])
-    punkte_mit_besch = d[(d["U"] > 0.1) | (d["Delta_a"] > 0.4)]
-    beschriftung = [ax.text(l["Delta_a"], l["U"], l["Ausfall"]) for _, l in punkte_mit_besch.iterrows()]
+    fig, ax = plt.subplots(figsize=(10,7))
+    ax.scatter(d["Delta_a"], d["U"], s=50)
+    punkte_mit_besch = d[(d["U"] > 0.2) | (d["Delta_a"] > 0.4)]
+    beschriftung = [ax.text(l["Delta_a"], l["U"], l["Ausfall"], fontsize=15) for _, l in punkte_mit_besch.iterrows()]
     adjust_text(beschriftung, ax = ax)
-    ax.set_xlabel("relative Änderung der algebraischen Konnektivität [in %]")
-    ax.set_ylabel("relative Änderung der Überlastung [in %]")
+    ax.set_xlabel(r"$\Delta a(e)$")
+    ax.set_ylim(-0.1,0.8)
+    ax.set_xlim(-0.1,1.1)
+    ax.set_ylabel("U(e)")
     fig.tight_layout()
     fig.savefig(ABB_PFAD / "abb_ueberlastung_algebraische_konnektivität.pdf")
 
@@ -151,14 +154,14 @@ def zeichne_nicht_gedeckte_last(df_L, df_a):
 
     ohne_zerfall = ausfaelle[~ist_zerfall].groupby("alpha")["L_nd"].agg(["mean", "max"])
     bruecken_und_gt = ausfaelle[ist_zerfall].groupby("alpha")["L_nd"].agg(["mean", "max"])
-
-    fig, ax = plt.subplots(figsize=(14,7))
+    print("L_nd durchschnitt\n", bruecken_und_gt["mean"])
+    fig, ax = plt.subplots(figsize=(11,7))
     ax.plot(ohne_zerfall.index, ohne_zerfall["max"], label="ohne Zerfall, Druchschnitt/Maximum")
     ax.plot(bruecken_und_gt.index, bruecken_und_gt["mean"], label="Brücken-/Generatortransformatorausfall, Druchschnitt", linestyle="--")
     ax.plot(bruecken_und_gt.index, bruecken_und_gt["max"], label="Brücke-/Generatortransformatorausfall, Maximum", linestyle=":")
     ax.set_xlabel("Dunkelflautenfaktor α")
-    ax.set_ylabel("nicht gedeckte Last im Netz [in MW]")
-    ax.legend(frameon=False)
+    ax.set_ylabel(r"$L^{\text{nd}}$ [in MW]")
+    ax.legend(frameon=False, fontsize=15)
     fig.tight_layout()
     fig.savefig(ABB_PFAD / "abb_nicht_gedeckte_last.pdf")
 
@@ -203,9 +206,9 @@ def zeichne_netzplan(E,n,WS,SK,p_last,E_gt):
     normal  = [e for e in kanten if e not in gt and e not in bruecken]
 
     fig, ax = plt.subplots(figsize=(15/2.54, 12/2.54))
-    nx.draw_networkx_edges(G, pos, edgelist=normal, width=1, edge_color="grey", ax=ax)
-    nx.draw_networkx_edges(G, pos, edgelist=gt, width=1, edge_color="grey", style="dashed", ax=ax)
-    nx.draw_networkx_edges(G, pos, edgelist=bruecken, width=2.5, edge_color="darkgrey", ax=ax)
+    nx.draw_networkx_edges(G, pos, edgelist=normal, width=1, edge_color="grey", ax=ax, label="Leitung")
+    nx.draw_networkx_edges(G, pos, edgelist=gt, width=1, edge_color="grey", style="dashed", ax=ax, label="Generatortransformator")
+    nx.draw_networkx_edges(G, pos, edgelist=bruecken, width=2.5, edge_color="darkgrey", ax=ax, label="Brücke")
 
     nx.draw_networkx_nodes(G, pos, nodelist=sk,   node_shape="s", node_color="blue", node_size=220, label="steuerbares Kraftwerk (SK)", ax=ax)
     nx.draw_networkx_nodes(G, pos, nodelist=ws,   node_shape="^", node_color="orange", node_size=260, label="Offshore-Windpark (WS)", ax=ax)
@@ -248,6 +251,7 @@ def print_calculations(df_u_l,df_a):
     ueber_gt_count = df_u_l[(df_u_l["menge"] == "GT") & (df_u_l["U"] > 0)].groupby("alpha").size()
     print("Anzahl überlastung Netz",ueber_netz_count)
     print("Anzahl überlastung GT",ueber_gt_count)
+    print("Mimmum der maximalen Überlatungen:", ueber_netz["max"].min())
 
 
     print()
@@ -265,7 +269,16 @@ def print_calculations(df_u_l,df_a):
     print("Ausfälle GT mit L_nd > 0: \n", gt_ausfaelle)
     print("Max Werte von L_nd bei GT: \n", gt_max)
 
-    
+    dunkelflaute = df_u_l[df_u_l["alpha"] == 0.06]
+    idx_max_L = dunkelflaute["L_nd"].idxmax()
+    print("max L_nd bei 0.06:", dunkelflaute.loc[idx_max_L,"L_nd"], dunkelflaute.loc[idx_max_L,"Ausfall"] )
+    idx_max_U = dunkelflaute["U"].idxmax()
+    print("max U bei 0.06:", dunkelflaute.loc[idx_max_U,"U"], dunkelflaute.loc[idx_max_U,"Ausfall"] )
+    hohe_einspeisung = df_u_l[df_u_l["alpha"] == 0.45]
+    idx_max_U = hohe_einspeisung["U"].idxmax()
+    print("max U bei 0.45:", hohe_einspeisung.loc[idx_max_U,"U"], hohe_einspeisung.loc[idx_max_U,"Ausfall"] )
+
+
 
 def main():
     """
@@ -274,18 +287,18 @@ def main():
     Rückgabe: void
     """
     plt.rcParams.update({
-        "lines.linewidth": 4.0,
+        "lines.linewidth": 6.0,
         "font.size": 20
     })
     df_a = pd.read_csv("./Ergebnisse/Ergebnisse_delta_a.csv", sep=';')
     df_U_L_nd = pd.read_csv("./Ergebnisse/Ergebnisse_U_und_L_nd.csv", sep=';')
 
-    #zeichne_ausfallanzahl_bei_U(df_U_L_nd)
-    #zeichne_schlimmsten_ausfall(df_U_L_nd)
-    #zeichne_netzplan(netz.E, netz.n, netz.WS, netz.SK, netz.p_last,netz.E_gt)
-    #zeichne_ueberlastung(df_U_L_nd)
-    #zeichne_vergleich_topologisch_kritisch_mit_uberlastung(df_a, df_U_L_nd, alpha=0.06)
-    #zeichne_nicht_gedeckte_last(df_U_L_nd, df_a)
+    zeichne_ausfallanzahl_bei_U(df_U_L_nd)
+    zeichne_schlimmsten_ausfall(df_U_L_nd)
+    zeichne_netzplan(netz.E, netz.n, netz.WS, netz.SK, netz.p_last,netz.E_gt)
+    zeichne_ueberlastung(df_U_L_nd)
+    zeichne_vergleich_topologisch_kritisch_mit_uberlastung(df_a, df_U_L_nd, alpha=0.06)
+    zeichne_nicht_gedeckte_last(df_U_L_nd, df_a)
 
     print_calculations(df_U_L_nd,df_a)
 
